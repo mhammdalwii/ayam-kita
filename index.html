@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem Rantai Pasok Ayam - AyamKita</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f3f4f6;
+      }
+      .sidebar-link {
+        transition: all 0.2s ease-in-out;
+      }
+      .sidebar-link:hover,
+      .sidebar-link.active {
+        background-color: #1e40af;
+        color: white;
+      }
+      .kpi-card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+      }
+      .kpi-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      }
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #555;
+      }
+      .modal {
+        display: none; /* Hidden by default */
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ======================================================= -->
+    <!--                       LOGIN PAGE                        -->
+    <!-- ======================================================= -->
+    <div id="login-page" class="flex items-center justify-center min-h-screen bg-gray-100">
+      <div class="w-full max-w-md p-8 space-y-6 bg-white rounded-xl shadow-lg">
+        <div class="text-center">
+          <i class="fas fa-drumstick-bite text-5xl text-blue-600"></i>
+          <h1 class="mt-4 text-3xl font-bold text-gray-900">AyamKita</h1>
+          <p class="text-gray-600">Manajemen Rantai Pasok Ayam Terintegrasi</p>
+        </div>
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="email" class="text-sm font-medium text-gray-700">Email</label>
+            <input type="email" id="email" name="email" class="w-full px-4 py-2 mt-1 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="user@example.com" required value="owner@example.com" />
+          </div>
+          <div>
+            <label for="password" class="text-sm font-medium text-gray-700">Password</label>
+            <input type="password" id="password" name="password" class="w-full px-4 py-2 mt-1 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="••••••••" required value="password123" />
+          </div>
+          <div id="login-error" class="text-red-500 text-sm text-center"></div>
+          <div class="pt-2">
+            <button type="submit" class="w-full py-2.5 px-4 text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 font-semibold">Login</button>
+          </div>
+        </form>
+        <div class="text-xs text-gray-500 text-center">
+          <p class="font-bold">Gunakan akun demo:</p>
+          <p><span class="font-medium">Owner:</span> owner@example.com</p>
+          <p><span class="font-medium">Admin:</span> admin@example.com</p>
+          <p><span class="font-medium">PPL:</span> budi@example.com</p>
+          <p><span class="font-medium">Marketing:</span> asdar@example.com</p>
+          <p>(Password untuk semua: <span class="font-mono">password123</span>)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!--                     MAIN APPLICATION                    -->
+    <!-- ======================================================= -->
+    <div id="app" class="hidden">
+      <div class="flex h-screen bg-gray-200">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-800 text-white flex flex-col shrink-0">
+          <div class="h-20 flex items-center justify-center border-b border-gray-700">
+            <i class="fas fa-drumstick-bite text-3xl text-white mr-3"></i>
+            <span class="text-2xl font-bold">AyamKita</span>
+          </div>
+          <nav id="sidebar-nav" class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+            <!-- Nav links will be injected by JS -->
+          </nav>
+          <div class="p-4 border-t border-gray-700">
+            <div class="flex items-center">
+              <img class="h-10 w-10 rounded-full" src="https://placehold.co/100x100/e2e8f0/334155?text=U" alt="User Avatar" id="user-avatar" />
+              <div class="ml-3">
+                <p id="user-name" class="text-sm font-medium">Nama User</p>
+                <p id="user-role" class="text-xs text-gray-400">Peran</p>
+              </div>
+            </div>
+            <button id="logout-button" class="w-full mt-4 flex items-center justify-center py-2 px-4 text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700">
+              <i class="fas fa-sign-out-alt mr-2"></i>
+              Logout
+            </button>
+          </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+          <header class="h-20 flex items-center justify-between px-6 bg-white border-b shrink-0">
+            <h1 id="page-title" class="text-2xl font-semibold text-gray-800">Dashboard</h1>
+            <div class="flex items-center space-x-4">
+              <button class="text-gray-500 hover:text-gray-800">
+                <i class="fas fa-bell fa-lg"></i>
+              </button>
+              <button class="text-gray-500 hover:text-gray-800">
+                <i class="fas fa-cog fa-lg"></i>
+              </button>
+            </div>
+          </header>
+
+          <div class="flex-1 overflow-y-auto p-6" id="main-content-area">
+            <!-- Page content will be injected here -->
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!--                         MODALS                          -->
+    <!-- ======================================================= -->
+    <div id="add-user-modal" class="modal fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full">
+      <div class="relative top-20 mx-auto p-5 border w-full max-w-md shadow-lg rounded-md bg-white">
+        <div class="flex justify-between items-center pb-3">
+          <p class="text-2xl font-bold">Tambah User Baru</p>
+          <div class="cursor-pointer z-50" onclick="closeModal('add-user-modal')">
+            <i class="fas fa-times text-gray-400"></i>
+          </div>
+        </div>
+        <form id="add-user-form" class="space-y-4">
+          <input type="hidden" id="edit-user-id" />
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
+            <input type="text" id="new-user-name" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Email</label>
+            <input type="email" id="new-user-email" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Password</label>
+            <input type="password" id="new-user-password" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Peran</label>
+            <select id="new-user-role" class="mt-1 block w-full px-3 py-2 border border-gray-300 bg-white rounded-md shadow-sm">
+              <option value="ppl">PPL</option>
+              <option value="marketing">Marketing</option>
+            </select>
+          </div>
+          <div class="pt-4">
+            <button type="submit" class="w-full py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">Simpan User</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!--                     PAGE TEMPLATES                      -->
+    <!-- ======================================================= -->
+    <template id="owner-template">
+      <div id="owner-dashboard" class="page-content">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          <div class="kpi-card bg-white p-6 rounded-lg shadow">
+            <div class="flex items-center">
+              <div class="p-3 rounded-full bg-blue-100 text-blue-600"><i class="fas fa-home fa-lg"></i></div>
+              <div class="ml-4">
+                <p class="text-sm text-gray-500">Total Kandang Aktif</p>
+                <p id="owner-kandang-aktif" class="text-2xl font-bold">0</p>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-card bg-white p-6 rounded-lg shadow">
+            <div class="flex items-center">
+              <div class="p-3 rounded-full bg-green-100 text-green-600"><i class="fas fa-kiwi-bird fa-lg"></i></div>
+              <div class="ml-4">
+                <p class="text-sm text-gray-500">Jumlah Ayam Hidup</p>
+                <p id="owner-ayam-hidup" class="text-2xl font-bold">0</p>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-card bg-white p-6 rounded-lg shadow">
+            <div class="flex items-center">
+              <div class="p-3 rounded-full bg-yellow-100 text-yellow-600"><i class="fas fa-truck-loading fa-lg"></i></div>
+              <div class="ml-4">
+                <p class="text-sm text-gray-500">Ayam Siap Panen</p>
+                <p id="owner-siap-panen" class="text-2xl font-bold">0</p>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-card bg-white p-6 rounded-lg shadow">
+            <div class="flex items-center">
+              <div class="p-3 rounded-full bg-indigo-100 text-indigo-600"><i class="fas fa-dollar-sign fa-lg"></i></div>
+              <div class="ml-4">
+                <p class="text-sm text-gray-500">Total Penjualan (Bulan Ini)</p>
+                <p id="owner-total-penjualan" class="text-2xl font-bold">Rp 0</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h3 class="font-semibold text-gray-800 mb-4">Laporan Stok Pakan</h3>
+            <div class="h-64 bg-gray-200 rounded-md flex items-center justify-center"><p class="text-gray-500">Grafik Pakan akan tampil di sini</p></div>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h3 class="font-semibold text-gray-800 mb-4">Laporan Pemakaian Obat</h3>
+            <div class="h-64 bg-gray-200 rounded-md flex items-center justify-center"><p class="text-gray-500">Grafik Obat akan tampil di sini</p></div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="admin-template">
+      <div id="admin-dashboard" class="page-content space-y-6">
+        <div class="bg-white p-6 rounded-lg shadow">
+          <h3 class="text-xl font-semibold mb-4">Input Pembelian</h3>
+          <form id="admin-pembelian-form" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <select id="pembelian-jenis" class="w-full px-4 py-2 border rounded-lg">
+              <option value="doc">DOC</option>
+              <option value="pakan">Pakan</option>
+              <option value="obat">Obat</option>
+            </select>
+            <input type="number" id="pembelian-jumlah" placeholder="Jumlah" class="w-full px-4 py-2 border rounded-lg" required />
+            <input type="number" id="pembelian-harga" placeholder="Total Harga" class="w-full px-4 py-2 border rounded-lg" required />
+            <button type="submit" class="md:col-span-3 w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">Simpan Pembelian</button>
+          </form>
+        </div>
+        <div id="admin-manajemen-user" class="bg-white p-6 rounded-lg shadow">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-semibold">Manajemen User</h3>
+            <button onclick="openAddUserModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium"><i class="fas fa-plus mr-2"></i>Tambah User</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full bg-white">
+              <thead class="bg-gray-100">
+                <tr>
+                  <th class="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+                  <th class="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                  <th class="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                  <th class="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th class="py-3 px-6 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="user-table-body" class="divide-y divide-gray-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="ppl-template">
+      <div id="ppl-dashboard" class="page-content">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white p-6 rounded-lg shadow">
+              <h3 class="text-xl font-semibold mb-4">Laporan Harian Kandang</h3>
+              <form id="ppl-laporan-harian-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="number" name="harga_rata" placeholder="Harga Rata-rata /kg" class="w-full px-4 py-2 border rounded-lg" required />
+                <input type="number" name="berat_rata" placeholder="Berat Rata-rata (gr)" class="w-full px-4 py-2 border rounded-lg" required />
+                <input type="number" name="ayam_mati" placeholder="Jumlah Ayam Mati/Sakit" class="w-full px-4 py-2 border rounded-lg" required />
+                <textarea name="kondisi_kandang" placeholder="Kondisi Kandang (Suhu, dll)" rows="2" class="md:col-span-2 w-full px-4 py-2 border rounded-lg" required></textarea>
+                <button type="submit" class="md:col-span-2 w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">Kirim Laporan Harian</button>
+              </form>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow">
+              <h3 class="text-xl font-semibold mb-4">Input Ayam Keluar / Panen</h3>
+              <form id="ppl-panen-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="text" name="nama_bakul" placeholder="Nama Bakul" class="w-full px-4 py-2 border rounded-lg" required />
+                <input type="text" name="plat_mobil" placeholder="Plat Mobil" class="w-full px-4 py-2 border rounded-lg" required />
+                <input type="date" name="tanggal" class="w-full px-4 py-2 border rounded-lg text-gray-500" required />
+                <input type="number" name="jumlah_ekor" placeholder="Berapa Ekor" class="w-full px-4 py-2 border rounded-lg" required />
+                <input type="number" name="berat_total" placeholder="Berat Total (kg)" class="w-full px-4 py-2 border rounded-lg" step="0.01" required />
+                <button type="submit" class="md:col-span-2 w-full py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold">Simpan Data Panen</button>
+              </form>
+            </div>
+          </div>
+          <div class="space-y-6">
+            <div class="bg-white p-6 rounded-lg shadow">
+              <h3 class="text-xl font-semibold mb-4">Profil PPL</h3>
+              <div id="ppl-profile-info" class="space-y-2 text-gray-700"></div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow">
+              <h3 class="text-xl font-semibold mb-4">Stok Pakan & Obat</h3>
+              <form id="ppl-stok-form" class="space-y-4">
+                <div>
+                  <label class="font-medium">Pakan (kg)</label>
+                  <div class="flex space-x-2 mt-1">
+                    <input type="number" name="pakan_masuk" placeholder="Masuk" class="w-1/3 px-2 py-1 border rounded-lg" />
+                    <input type="number" name="pakan_pakai" placeholder="Pakai" class="w-1/3 px-2 py-1 border rounded-lg" />
+                    <input type="number" id="ppl-stok-pakan-sisa" placeholder="Sisa" class="w-1/3 px-2 py-1 border rounded-lg bg-gray-100" readonly />
+                  </div>
+                </div>
+                <div>
+                  <label class="font-medium">Obat (unit)</label>
+                  <div class="flex space-x-2 mt-1">
+                    <input type="number" name="obat_masuk" placeholder="Masuk" class="w-1/3 px-2 py-1 border rounded-lg" />
+                    <input type="number" name="obat_pakai" placeholder="Pakai" class="w-1/3 px-2 py-1 border rounded-lg" />
+                    <input type="number" id="ppl-stok-obat-sisa" placeholder="Sisa" class="w-1/3 px-2 py-1 border rounded-lg bg-gray-100" readonly />
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-semibold">Update Stok</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="marketing-template">
+      <div id="marketing-dashboard" class="page-content">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h3 class="text-xl font-semibold mb-4">Input Penjualan</h3>
+            <form id="marketing-penjualan-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <input type="text" name="nama_peternak" placeholder="Nama Peternak" class="w-full px-4 py-2 border rounded-lg" required />
+              <input type="text" name="nama_bakul" placeholder="Nama Bakul" class="w-full px-4 py-2 border rounded-lg" required />
+              <input type="text" name="alamat_bakul" placeholder="Alamat Bakul" class="md:col-span-2 w-full px-4 py-2 border rounded-lg" required />
+              <input type="text" name="plat_mobil" placeholder="Plat Mobil" class="w-full px-4 py-2 border rounded-lg" required />
+              <input type="text" name="nama_sopir" placeholder="Nama Sopir" class="w-full px-4 py-2 border rounded-lg" required />
+              <input type="date" name="tanggal" class="w-full px-4 py-2 border rounded-lg text-gray-500" required />
+              <input type="number" name="jumlah_ekor" placeholder="Berapa Ekor" class="w-full px-4 py-2 border rounded-lg" required />
+              <input type="number" name="berat_total" placeholder="Berat Total (kg)" class="w-full px-4 py-2 border rounded-lg" step="0.01" required />
+              <input type="number" name="harga_per_kg" placeholder="Harga per KG" class="w-full px-4 py-2 border rounded-lg" required />
+              <button type="submit" class="md:col-span-2 w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">Simpan Penjualan</button>
+            </form>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h3 class="text-xl font-semibold mb-4">Input Penagihan</h3>
+            <form id="marketing-penagihan-form" class="space-y-4">
+              <input type="text" name="nama_bakul" placeholder="Nama Bakul" class="w-full px-4 py-2 border rounded-lg" required />
+              <input type="text" name="plat_mobil" placeholder="Plat Mobil" class="w-full px-4 py-2 border rounded-lg" required />
+              <div>
+                <label class="text-sm font-medium">Tenggang Pembayaran</label>
+                <input type="date" name="tenggang" class="w-full px-4 py-2 border rounded-lg text-gray-500 mt-1" required />
+              </div>
+              <button type="submit" class="w-full py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold">Buat Tagihan</button>
+            </form>
+            <div class="mt-8">
+              <h3 class="text-xl font-semibold mb-4">Profil Marketing</h3>
+              <div id="marketing-profile-info" class="space-y-2 text-gray-700 bg-gray-50 p-4 rounded-lg"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <script>
+      // Mock Database
+      const mockDatabase = {
+        users: [
+          { id: 1, name: "Pemilik Usaha", email: "owner@example.com", password: "password123", role: "owner", status: "Aktif" },
+          { id: 2, name: "Admin Sistem", email: "admin@example.com", password: "password123", role: "admin", status: "Aktif" },
+          { id: 3, name: "Budi Santoso", email: "budi@example.com", password: "password123", role: "ppl", status: "Aktif", kandangId: 101 },
+          { id: 4, name: "Asdar", email: "asdar@example.com", password: "password123", role: "marketing", status: "Aktif" },
+          { id: 5, name: "Citra Lestari", email: "citra@example.com", password: "password123", role: "marketing", status: "Aktif" },
+        ],
+        kandang: [
+          { id: 101, name: "Kandang A1 - Maju Jaya", alamat: "Jl. Peternakan No. 12, Bogor", populasi: 15200, usiaAyam: 28, stokPakan: 5000, stokObat: 100 },
+          { id: 102, name: "Kandang B2 - Berkah Farm", alamat: "Jl. Ayam Sehat No. 1, Cianjur", populasi: 12500, usiaAyam: 29, stokPakan: 4500, stokObat: 80 },
+        ],
+        pembelian: [],
+        laporanHarian: [],
+        panen: [],
+        penjualan: [],
+        penagihan: [],
+      };
+
+      // App State
+      let appState = {
+        currentUser: null,
+      };
+
+      // DOM Elements
+      const loginPage = document.getElementById("login-page");
+      const app = document.getElementById("app");
+      const loginForm = document.getElementById("login-form");
+      const logoutButton = document.getElementById("logout-button");
+      const pageTitle = document.getElementById("page-title");
+      const mainContentArea = document.getElementById("main-content-area");
+      const sidebarNav = document.getElementById("sidebar-nav");
+      const userNameEl = document.getElementById("user-name");
+      const userRoleEl = document.getElementById("user-role");
+      const userAvatarEl = document.getElementById("user-avatar");
+      const loginError = document.getElementById("login-error");
+
+      // Templates
+      const templates = {
+        owner: document.getElementById("owner-template"),
+        admin: document.getElementById("admin-template"),
+        ppl: document.getElementById("ppl-template"),
+        marketing: document.getElementById("marketing-template"),
+      };
+
+      const navLinksConfig = {
+        owner: [{ id: "owner-dashboard", icon: "fa-tachometer-alt", text: "Dashboard" }],
+        admin: [{ id: "admin-dashboard", icon: "fa-cogs", text: "Manajemen Sistem" }],
+        ppl: [{ id: "ppl-dashboard", icon: "fa-clipboard-list", text: "Laporan Kandang" }],
+        marketing: [{ id: "marketing-dashboard", icon: "fa-chart-line", text: "Penjualan" }],
+      };
+
+      // Functions
+      function showPage(pageId, role) {
+        mainContentArea.innerHTML = "";
+        const template = templates[role];
+        if (template) {
+          mainContentArea.appendChild(template.content.cloneNode(true));
+          pageTitle.textContent = navLinksConfig[role].find((link) => link.id.startsWith(pageId))?.text || "Dashboard";
+
+          // Post-render initialization
+          switch (role) {
+            case "owner":
+              renderOwnerDashboard();
+              break;
+            case "admin":
+              renderAdminDashboard();
+              break;
+            case "ppl":
+              renderPPLDashboard();
+              break;
+            case "marketing":
+              renderMarketingDashboard();
+              break;
+          }
+        }
+      }
+
+      function updateSidebar(role) {
+        sidebarNav.innerHTML = "";
+        navLinksConfig[role].forEach((link) => {
+          const linkEl = document.createElement("a");
+          linkEl.href = "#";
+          linkEl.className = "sidebar-link flex items-center py-3 px-4 rounded-lg text-gray-300 active";
+          linkEl.innerHTML = `<i class="fas ${link.icon} w-6"></i><span>${link.text}</span>`;
+          // Since each role has one page, no click listener needed to switch pages within a role.
+          sidebarNav.appendChild(linkEl);
+        });
+      }
+
+      function login(email, password) {
+        loginError.textContent = "";
+        const user = mockDatabase.users.find((u) => u.email === email && u.password === password);
+        if (user) {
+          appState.currentUser = user;
+          loginPage.classList.add("hidden");
+          app.classList.remove("hidden");
+
+          // Setup UI
+          userNameEl.textContent = user.name;
+          userRoleEl.textContent = user.role.charAt(0).toUpperCase() + user.role.slice(1);
+          userAvatarEl.src = `https://placehold.co/100x100/e2e8f0/334155?text=${user.name.charAt(0)}`;
+          updateSidebar(user.role);
+          showPage(navLinksConfig[user.role][0].id, user.role);
+        } else {
+          loginError.textContent = "Email atau password salah.";
+        }
+      }
+
+      function logout() {
+        appState.currentUser = null;
+        app.classList.add("hidden");
+        loginPage.classList.remove("hidden");
+        loginForm.reset();
+        loginError.textContent = "";
+      }
+
+      // ================== RENDER FUNCTIONS ==================
+      function renderOwnerDashboard() {
+        const kandangAktif = mockDatabase.kandang.length;
+        const ayamHidup = mockDatabase.kandang.reduce((sum, k) => sum + k.populasi, 0);
+        const siapPanen = mockDatabase.kandang.filter((k) => k.usiaAyam >= 29).reduce((sum, k) => sum + k.populasi, 0);
+        const totalPenjualan = mockDatabase.penjualan.reduce((sum, p) => sum + p.berat_total * p.harga_per_kg, 0);
+
+        document.getElementById("owner-kandang-aktif").textContent = kandangAktif;
+        document.getElementById("owner-ayam-hidup").textContent = ayamHidup.toLocaleString("id-ID");
+        document.getElementById("owner-siap-panen").textContent = siapPanen.toLocaleString("id-ID");
+        document.getElementById("owner-total-penjualan").textContent = `Rp ${totalPenjualan.toLocaleString("id-ID")}`;
+      }
+
+      function renderAdminDashboard() {
+        renderUserTable();
+        document.getElementById("admin-pembelian-form").addEventListener("submit", handleAdminPembelian);
+        document.getElementById("add-user-form").addEventListener("submit", handleAddUser);
+      }
+
+      function renderUserTable() {
+        const tableBody = document.getElementById("user-table-body");
+        tableBody.innerHTML = "";
+        mockDatabase.users
+          .filter((u) => u.role === "ppl" || u.role === "marketing")
+          .forEach((user) => {
+            const row = `
+                    <tr>
+                        <td class="py-4 px-6 whitespace-nowrap">${user.name}</td>
+                        <td class="py-4 px-6 whitespace-nowrap">${user.role.toUpperCase()}</td>
+                        <td class="py-4 px-6 whitespace-nowrap">${user.email}</td>
+                        <td class="py-4 px-6 whitespace-nowrap"><span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${user.status === "Aktif" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}">${
+              user.status
+            }</span></td>
+                        <td class="py-4 px-6 whitespace-nowrap text-right text-sm font-medium">
+                            <button onclick="editUser(${user.id})" class="text-indigo-600 hover:text-indigo-900">Edit</button>
+                            <button onclick="deleteUser(${user.id})" class="ml-4 text-red-600 hover:text-red-900">Hapus</button>
+                        </td>
+                    </tr>`;
+            tableBody.insertAdjacentHTML("beforeend", row);
+          });
+      }
+
+      function renderPPLDashboard() {
+        const user = appState.currentUser;
+        const kandang = mockDatabase.kandang.find((k) => k.id === user.kandangId);
+
+        if (kandang) {
+          document.getElementById("ppl-profile-info").innerHTML = `
+                    <p><i class="fas fa-user mr-2 text-gray-500"></i><span class="font-medium">Nama:</span> ${user.name}</p>
+                    <p><i class="fas fa-home mr-2 text-gray-500"></i><span class="font-medium">Kandang:</span> ${kandang.name}</p>
+                    <p><i class="fas fa-map-marker-alt mr-2 text-gray-500"></i><span class="font-medium">Alamat:</span> ${kandang.alamat}</p>
+                `;
+          document.getElementById("ppl-stok-pakan-sisa").value = kandang.stokPakan;
+          document.getElementById("ppl-stok-obat-sisa").value = kandang.stokObat;
+        }
+
+        document.getElementById("ppl-laporan-harian-form").addEventListener("submit", handlePPLLaporanHarian);
+        document.getElementById("ppl-panen-form").addEventListener("submit", handlePPLPanen);
+        document.getElementById("ppl-stok-form").addEventListener("submit", handlePPLStok);
+      }
+
+      function renderMarketingDashboard() {
+        const user = appState.currentUser;
+        document.getElementById("marketing-profile-info").innerHTML = `
+                <p><i class="fas fa-user-tie mr-2 text-gray-500"></i><span class="font-medium">Nama:</span> ${user.name}</p>
+                <p><i class="fas fa-envelope mr-2 text-gray-500"></i><span class="font-medium">Email:</span> ${user.email}</p>
+            `;
+        document.getElementById("marketing-penjualan-form").addEventListener("submit", handleMarketingPenjualan);
+        document.getElementById("marketing-penagihan-form").addEventListener("submit", handleMarketingPenagihan);
+      }
+
+      // ================== EVENT HANDLERS ==================
+      function handleAdminPembelian(e) {
+        e.preventDefault();
+        const form = e.target;
+        const newPembelian = {
+          id: Date.now(),
+          jenis: form.querySelector("#pembelian-jenis").value,
+          jumlah: parseInt(form.querySelector("#pembelian-jumlah").value),
+          harga: parseInt(form.querySelector("#pembelian-harga").value),
+          tanggal: new Date().toISOString().split("T")[0],
+        };
+        mockDatabase.pembelian.push(newPembelian);
+        alert(`Pembelian ${newPembelian.jenis} berhasil dicatat!`);
+        form.reset();
+      }
+
+      function handlePPLLaporanHarian(e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+        const newLaporan = {
+          id: Date.now(),
+          pplId: appState.currentUser.id,
+          kandangId: appState.currentUser.kandangId,
+          tanggal: new Date().toISOString().split("T")[0],
+          ...Object.fromEntries(formData.entries()),
+        };
+        mockDatabase.laporanHarian.push(newLaporan);
+        alert("Laporan harian berhasil dikirim!");
+        form.reset();
+      }
+
+      function handlePPLPanen(e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+        const dataPanen = Object.fromEntries(formData.entries());
+        const newPanen = {
+          id: Date.now(),
+          pplId: appState.currentUser.id,
+          kandangId: appState.currentUser.kandangId,
+          ...dataPanen,
+        };
+
+        // Update populasi kandang
+        const kandang = mockDatabase.kandang.find((k) => k.id === appState.currentUser.kandangId);
+        if (kandang) {
+          kandang.populasi -= parseInt(dataPanen.jumlah_ekor);
+        }
+
+        mockDatabase.panen.push(newPanen);
+        alert("Data panen berhasil disimpan!");
+        form.reset();
+        renderPPLDashboard(); // Re-render to show updated stock if needed
+      }
+
+      function handlePPLStok(e) {
+        e.preventDefault();
+        const form = e.target;
+        const kandang = mockDatabase.kandang.find((k) => k.id === appState.currentUser.kandangId);
+        if (kandang) {
+          const pakanMasuk = parseInt(form.pakan_masuk.value) || 0;
+          const pakanPakai = parseInt(form.pakan_pakai.value) || 0;
+          const obatMasuk = parseInt(form.obat_masuk.value) || 0;
+          const obatPakai = parseInt(form.obat_pakai.value) || 0;
+
+          kandang.stokPakan += pakanMasuk - pakanPakai;
+          kandang.stokObat += obatMasuk - obatPakai;
+
+          alert("Stok berhasil diperbarui!");
+          form.reset();
+          renderPPLDashboard();
+        }
+      }
+
+      function handleMarketingPenjualan(e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+        const dataPenjualan = Object.fromEntries(formData.entries());
+
+        const newPenjualan = {
+          id: Date.now(),
+          marketingId: appState.currentUser.id,
+          ...dataPenjualan,
+        };
+
+        mockDatabase.penjualan.push(newPenjualan);
+        alert("Data penjualan berhasil disimpan!");
+        form.reset();
+      }
+
+      function handleMarketingPenagihan(e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+        const dataPenagihan = Object.fromEntries(formData.entries());
+
+        const newPenagihan = {
+          id: Date.now(),
+          marketingId: appState.currentUser.id,
+          status: "Belum Lunas",
+          ...dataPenagihan,
+        };
+        mockDatabase.penagihan.push(newPenagihan);
+        alert("Data penagihan berhasil dibuat!");
+        form.reset();
+      }
+
+      // ================== Modal & User CRUD ==================
+      function openAddUserModal() {
+        document.getElementById("add-user-modal").style.display = "block";
+        document.querySelector("#add-user-modal .text-2xl").textContent = "Tambah User Baru";
+        document.getElementById("add-user-form").reset();
+        document.getElementById("edit-user-id").value = "";
+      }
+
+      function closeModal(modalId) {
+        document.getElementById(modalId).style.display = "none";
+      }
+
+      window.editUser = function (userId) {
+        const user = mockDatabase.users.find((u) => u.id === userId);
+        if (user) {
+          document.getElementById("add-user-modal").style.display = "block";
+          document.querySelector("#add-user-modal .text-2xl").textContent = "Edit User";
+          document.getElementById("edit-user-id").value = user.id;
+          document.getElementById("new-user-name").value = user.name;
+          document.getElementById("new-user-email").value = user.email;
+          document.getElementById("new-user-email").readOnly = true; // prevent email change
+          document.getElementById("new-user-password").required = false;
+          document.getElementById("new-user-password").placeholder = "Kosongkan jika tidak ganti";
+          document.getElementById("new-user-role").value = user.role;
+        }
+      };
+
+      window.deleteUser = function (userId) {
+        if (confirm("Apakah Anda yakin ingin menghapus user ini?")) {
+          mockDatabase.users = mockDatabase.users.filter((u) => u.id !== userId);
+          renderUserTable();
+        }
+      };
+
+      function handleAddUser(e) {
+        e.preventDefault();
+        const form = e.target;
+        const editId = form.querySelector("#edit-user-id").value;
+
+        if (editId) {
+          // Editing existing user
+          const user = mockDatabase.users.find((u) => u.id == editId);
+          user.name = form.querySelector("#new-user-name").value;
+          user.role = form.querySelector("#new-user-role").value;
+          const newPassword = form.querySelector("#new-user-password").value;
+          if (newPassword) {
+            user.password = newPassword;
+          }
+        } else {
+          // Adding new user
+          const newUser = {
+            id: Date.now(),
+            name: form.querySelector("#new-user-name").value,
+            email: form.querySelector("#new-user-email").value,
+            password: form.querySelector("#new-user-password").value,
+            role: form.querySelector("#new-user-role").value,
+            status: "Aktif",
+          };
+          mockDatabase.users.push(newUser);
+        }
+
+        closeModal("add-user-modal");
+        renderUserTable();
+      }
+
+      // ================== INITIALIZATION ==================
+      document.addEventListener("DOMContentLoaded", () => {
+        loginForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          login(e.target.email.value, e.target.password.value);
+        });
+        logoutButton.addEventListener("click", logout);
+
+        // Close modal on outside click
+        window.onclick = function (event) {
+          const modal = document.getElementById("add-user-modal");
+          if (event.target == modal) {
+            modal.style.display = "none";
+          }
+        };
+      });
+    </script>
+  </body>
+</html>
